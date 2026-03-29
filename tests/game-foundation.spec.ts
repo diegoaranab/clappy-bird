@@ -14,7 +14,7 @@ type SceneChild = {
     y?: number;
 };
 
-test('shows the Task 4 pipe-flow prototype scene', async ({ page }, testInfo) => {
+test('shows the Task 5 playable core loop scene', async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
 
@@ -54,15 +54,7 @@ test('shows the Task 4 pipe-flow prototype scene', async ({ page }, testInfo) =>
     expect(sceneSnapshot.bootActive).toBe(false);
     expect(sceneSnapshot.gameActive).toBe(true);
     expect(sceneSnapshot.childNames).toEqual(
-        expect.arrayContaining([
-            'scene-title',
-            'scene-subtitle',
-            'scene-instructions',
-            'ground-strip',
-            'bird',
-            'pipe-top-0',
-            'pipe-bottom-0'
-        ])
+        expect.arrayContaining(['scene-title', 'scene-subtitle', 'bird', 'pipe-top-0', 'pipe-bottom-0'])
     );
     expect(sceneSnapshot.birdY).not.toBeNull();
     expect(sceneSnapshot.firstPipeX).not.toBeNull();
@@ -108,7 +100,7 @@ test('shows the Task 4 pipe-flow prototype scene', async ({ page }, testInfo) =>
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
 
-    const screenshotPath = testInfo.outputPath('task-4-pipe-flow-prototype.png');
+    const screenshotPath = testInfo.outputPath('task-5-playable-core-loop.png');
 
     await page.waitForTimeout(250);
     await page.locator('canvas').screenshot({

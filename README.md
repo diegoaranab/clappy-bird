@@ -90,6 +90,12 @@ Task 4 introduces the first pipe-flow prototype. Placeholder pipe pairs now spaw
 
 This task still intentionally excludes pipe collision, ground collision/game-over rules, scoring, restart flow, audio, microphone input, and final art assets.
 
-## Likely Task 5
+## Task 5 Completed
 
-Task 5 will likely add the first failure rules and loop structure, such as pipe or ground collision, game-over handling, score tracking, and a simple restart flow.
+Task 5 completes the first fully playable placeholder loop. The bird now loses on pipe collision or when hitting the ground, the top boundary clamps cleanly, score increases when pipe pairs are passed, and a minimal in-scene game-over overlay allows restart with Space or click/tap.
+
+Best score now persists in `localStorage`, so it survives restart and page refresh while the visuals remain intentionally placeholder-only.
+
+## Likely Task 6
+
+Task 6 will likely focus on polish, asset integration, moment-to-moment feel improvements, or deployment preparation.
