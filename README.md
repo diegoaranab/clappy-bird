@@ -78,6 +78,12 @@ Task 2 establishes the first static game board foundation with placeholder visua
 
 This task still intentionally excludes gameplay logic, physics, controls, pipes, score, collisions, assets, audio, microphone input, and restart flow.
 
-## Likely Task 3
+## Task 3 Completed
 
-Task 3 will likely introduce the first bird movement, including an initial flap or movement control foundation.
+Task 3 introduces the first real bird movement prototype. The placeholder bird now has simple vertical motion with gravity pulling it downward and flap controls on click, tap, and the spacebar pushing it upward.
+
+This task still intentionally excludes pipes, score, collisions/game-over flow, restart flow, audio, microphone input, and final art assets.
+
+## Likely Task 4
+
+Task 4 will likely add either the first pipe/obstacle flow or the first ground-collision and game-over rules, depending on which step keeps the gameplay loop simplest and clearest.

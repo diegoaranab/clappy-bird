@@ -4,9 +4,10 @@ type SceneSnapshot = {
     bootActive: boolean;
     gameActive: boolean;
     childNames: string[];
+    birdY: number | null;
 };
 
-test('shows the static Task 2 foundation scene', async ({ page }, testInfo) => {
+test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
 
@@ -29,13 +30,16 @@ test('shows the static Task 2 foundation scene', async ({ page }, testInfo) => {
         const game = window.__CLAPPY_BIRD_GAME__;
         const sceneManager = game?.scene;
         const gameScene = sceneManager?.getScene('GameScene') as
-            | { children?: { list?: Array<{ name?: string }> } }
+            | { children?: { list?: Array<{ name?: string; y?: number }> } }
             | undefined;
+        const childList = gameScene?.children?.list ?? [];
+        const bird = childList.find((child) => child.name === 'bird');
 
         return {
             bootActive: sceneManager?.isActive('BootScene') ?? false,
             gameActive: sceneManager?.isActive('GameScene') ?? false,
-            childNames: gameScene?.children?.list?.flatMap((child) => (child.name ? [child.name] : [])) ?? []
+            childNames: childList.flatMap((child) => (child.name ? [child.name] : [])),
+            birdY: bird?.y ?? null
         };
     });
 
@@ -45,16 +49,49 @@ test('shows the static Task 2 foundation scene', async ({ page }, testInfo) => {
         expect.arrayContaining([
             'scene-title',
             'scene-subtitle',
+            'scene-instructions',
             'ground-strip',
-            'bird-body',
-            'bird-wing'
+            'bird'
         ])
     );
+    expect(sceneSnapshot.birdY).not.toBeNull();
+
+    await page.waitForTimeout(300);
+
+    const birdAfterGravity = await page.evaluate<number | null>(() => {
+        const gameScene = window.__CLAPPY_BIRD_GAME__?.scene.getScene('GameScene') as
+            | { children?: { list?: Array<{ name?: string; y?: number }> } }
+            | undefined;
+
+        return gameScene?.children?.list?.find((child) => child.name === 'bird')?.y ?? null;
+    });
+
+    expect(birdAfterGravity).not.toBeNull();
+    expect(birdAfterGravity!).toBeGreaterThan(sceneSnapshot.birdY!);
+
+    const canvas = page.locator('canvas');
+    const canvasBox = await canvas.boundingBox();
+
+    expect(canvasBox).not.toBeNull();
+
+    await page.mouse.click(canvasBox!.x + canvasBox!.width / 2, canvasBox!.y + canvasBox!.height / 2);
+    await page.waitForTimeout(120);
+
+    const birdAfterFlap = await page.evaluate<number | null>(() => {
+        const gameScene = window.__CLAPPY_BIRD_GAME__?.scene.getScene('GameScene') as
+            | { children?: { list?: Array<{ name?: string; y?: number }> } }
+            | undefined;
+
+        return gameScene?.children?.list?.find((child) => child.name === 'bird')?.y ?? null;
+    });
+
+    expect(birdAfterFlap).not.toBeNull();
+    expect(birdAfterFlap!).toBeLessThan(birdAfterGravity!);
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
 
-    const screenshotPath = testInfo.outputPath('task-2-foundation.png');
+    const screenshotPath = testInfo.outputPath('task-3-movement-prototype.png');
 
     await page.waitForTimeout(250);
     await page.locator('canvas').screenshot({
