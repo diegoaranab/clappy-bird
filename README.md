@@ -84,6 +84,12 @@ Task 3 introduces the first real bird movement prototype. The placeholder bird n
 
 This task still intentionally excludes pipes, score, collisions/game-over flow, restart flow, audio, microphone input, and final art assets.
 
-## Likely Task 4
+## Task 4 Completed
 
-Task 4 will likely add either the first pipe/obstacle flow or the first ground-collision and game-over rules, depending on which step keeps the gameplay loop simplest and clearest.
+Task 4 introduces the first pipe-flow prototype. Placeholder pipe pairs now spawn from the right, move left at a steady pace, vary their gap placement within safe bounds, and recycle cleanly after leaving the screen.
+
+This task still intentionally excludes pipe collision, ground collision/game-over rules, scoring, restart flow, audio, microphone input, and final art assets.
+
+## Likely Task 5
+
+Task 5 will likely add the first failure rules and loop structure, such as pipe or ground collision, game-over handling, score tracking, and a simple restart flow.

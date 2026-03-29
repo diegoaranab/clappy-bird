@@ -5,9 +5,16 @@ type SceneSnapshot = {
     gameActive: boolean;
     childNames: string[];
     birdY: number | null;
+    firstPipeX: number | null;
 };
 
-test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => {
+type SceneChild = {
+    name?: string;
+    x?: number;
+    y?: number;
+};
+
+test('shows the Task 4 pipe-flow prototype scene', async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
 
@@ -30,7 +37,7 @@ test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => 
         const game = window.__CLAPPY_BIRD_GAME__;
         const sceneManager = game?.scene;
         const gameScene = sceneManager?.getScene('GameScene') as
-            | { children?: { list?: Array<{ name?: string; y?: number }> } }
+            | { children?: { list?: SceneChild[] } }
             | undefined;
         const childList = gameScene?.children?.list ?? [];
         const bird = childList.find((child) => child.name === 'bird');
@@ -39,7 +46,8 @@ test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => 
             bootActive: sceneManager?.isActive('BootScene') ?? false,
             gameActive: sceneManager?.isActive('GameScene') ?? false,
             childNames: childList.flatMap((child) => (child.name ? [child.name] : [])),
-            birdY: bird?.y ?? null
+            birdY: bird?.y ?? null,
+            firstPipeX: childList.find((child) => child.name === 'pipe-top-0')?.x ?? null
         };
     });
 
@@ -51,23 +59,32 @@ test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => 
             'scene-subtitle',
             'scene-instructions',
             'ground-strip',
-            'bird'
+            'bird',
+            'pipe-top-0',
+            'pipe-bottom-0'
         ])
     );
     expect(sceneSnapshot.birdY).not.toBeNull();
+    expect(sceneSnapshot.firstPipeX).not.toBeNull();
 
     await page.waitForTimeout(300);
 
-    const birdAfterGravity = await page.evaluate<number | null>(() => {
+    const movementSnapshot = await page.evaluate<{ birdY: number | null; firstPipeX: number | null }>(() => {
         const gameScene = window.__CLAPPY_BIRD_GAME__?.scene.getScene('GameScene') as
-            | { children?: { list?: Array<{ name?: string; y?: number }> } }
+            | { children?: { list?: SceneChild[] } }
             | undefined;
+        const childList = gameScene?.children?.list ?? [];
 
-        return gameScene?.children?.list?.find((child) => child.name === 'bird')?.y ?? null;
+        return {
+            birdY: childList.find((child) => child.name === 'bird')?.y ?? null,
+            firstPipeX: childList.find((child) => child.name === 'pipe-top-0')?.x ?? null
+        };
     });
 
-    expect(birdAfterGravity).not.toBeNull();
-    expect(birdAfterGravity!).toBeGreaterThan(sceneSnapshot.birdY!);
+    expect(movementSnapshot.birdY).not.toBeNull();
+    expect(movementSnapshot.birdY!).toBeGreaterThan(sceneSnapshot.birdY!);
+    expect(movementSnapshot.firstPipeX).not.toBeNull();
+    expect(movementSnapshot.firstPipeX!).toBeLessThan(sceneSnapshot.firstPipeX!);
 
     const canvas = page.locator('canvas');
     const canvasBox = await canvas.boundingBox();
@@ -79,19 +96,19 @@ test('shows the Task 3 movement prototype scene', async ({ page }, testInfo) => 
 
     const birdAfterFlap = await page.evaluate<number | null>(() => {
         const gameScene = window.__CLAPPY_BIRD_GAME__?.scene.getScene('GameScene') as
-            | { children?: { list?: Array<{ name?: string; y?: number }> } }
+            | { children?: { list?: SceneChild[] } }
             | undefined;
 
         return gameScene?.children?.list?.find((child) => child.name === 'bird')?.y ?? null;
     });
 
     expect(birdAfterFlap).not.toBeNull();
-    expect(birdAfterFlap!).toBeLessThan(birdAfterGravity!);
+    expect(birdAfterFlap!).toBeLessThan(movementSnapshot.birdY!);
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
 
-    const screenshotPath = testInfo.outputPath('task-3-movement-prototype.png');
+    const screenshotPath = testInfo.outputPath('task-4-pipe-flow-prototype.png');
 
     await page.waitForTimeout(250);
     await page.locator('canvas').screenshot({
