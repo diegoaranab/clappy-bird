@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "bash scripts/run-playwright-e2e.sh",
+    "test:e2e:setup": "bash scripts/setup-playwright-linux-libs.sh"
   },
   "dependencies": {
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "typescript": "~5.7.2",
     "vite": "^6.3.1"
   }
