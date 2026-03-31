@@ -18,11 +18,15 @@ export class GameScene extends Scene {
 
     private bestScoreText!: GameObjects.Text;
 
+    private sceneDimmer!: GameObjects.Rectangle;
+
     private gameOverPanel!: GameObjects.Rectangle;
 
     private gameOverLabel!: GameObjects.Text;
 
     private restartLabel!: GameObjects.Text;
+
+    private startPrompt!: GameObjects.Text;
 
     private birdVelocityY = 0;
 
@@ -30,7 +34,13 @@ export class GameScene extends Scene {
 
     private bestScore = 0;
 
+    private hasStarted = false;
+
     private isGameOver = false;
+
+    private isAwaitingInputRelease = true;
+
+    private gameOverTransitionMs = 0;
 
     private flapKey: Input.Keyboard.Key | null = null;
 
@@ -64,11 +74,13 @@ export class GameScene extends Scene {
 
     private readonly pipePairCount = 4;
 
-    private readonly scoreTextX = 24;
+    private readonly scorePanelX = 24;
 
-    private readonly scoreTextY = 20;
+    private readonly scorePanelY = 20;
 
-    private readonly bestScoreTextY = 56;
+    private readonly scorePanelWidth = 180;
+
+    private readonly scorePanelHeight = 92;
 
     private readonly overlayWidth = 360;
 
@@ -92,7 +104,10 @@ export class GameScene extends Scene {
         this.birdVelocityY = 0;
         this.score = 0;
         this.bestScore = this.loadBestScore();
+        this.hasStarted = false;
         this.isGameOver = false;
+        this.isAwaitingInputRelease = true;
+        this.gameOverTransitionMs = 0;
 
         const playAreaHeight = height - this.groundHeight;
         const centerX = width / 2;
@@ -112,7 +127,7 @@ export class GameScene extends Scene {
             .setOrigin(0.5);
 
         this.add
-            .text(centerX, 92, 'Task 5 prototype: first playable core loop', {
+            .text(centerX, 92, 'Task 6 polish pass: idle start and presentation cleanup', {
                 fontFamily: 'Arial, sans-serif',
                 fontSize: '18px',
                 color: '#eaf7ff'
@@ -142,25 +157,38 @@ export class GameScene extends Scene {
 
         this.createInitialPipePairs();
         this.createHud();
-        this.createGameOverOverlay(centerX, playAreaHeight / 2);
+        this.createGameOverOverlay(centerX, playAreaHeight / 2, width, height);
 
-        this.add
-            .text(centerX, groundTopY - 56, 'Click, tap, or press Space to flap through the pipe flow', {
+        this.startPrompt = this.add
+            .text(centerX, groundTopY - 56, 'Click, tap, or press Space to start', {
                 fontFamily: 'Arial, sans-serif',
-                fontSize: '16px',
-                color: '#21435f'
+                fontSize: '18px',
+                color: '#ffffff',
+                stroke: '#21435f',
+                strokeThickness: 5,
+                align: 'center'
             })
-            .setName('scene-instructions')
-            .setOrigin(0.5);
+            .setName('start-prompt')
+            .setOrigin(0.5)
+            .setDepth(12);
 
         this.add
-            .text(centerX, groundTopY - 28, 'Task 5 core loop: collisions, score, restart, and best score are live', {
+            .text(centerX, groundTopY - 28, 'Placeholder-only polish: idle start, tilt, and clearer HUD', {
                 fontFamily: 'Arial, sans-serif',
-                fontSize: '16px',
+                fontSize: '15px',
                 color: '#21435f'
             })
             .setName('scene-note')
             .setOrigin(0.5);
+
+        this.tweens.add({
+            targets: this.startPrompt,
+            alpha: 0.45,
+            duration: 700,
+            ease: 'Sine.easeInOut',
+            yoyo: true,
+            repeat: -1
+        });
 
         this.flapKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SPACE) ?? null;
         this.input.on('pointerdown', this.handleActionInput, this);
@@ -173,11 +201,33 @@ export class GameScene extends Scene {
         const groundTopY = height - this.groundHeight;
         const bottomLimit = groundTopY - this.birdHeight / 2;
 
-        if (this.flapKey && Input.Keyboard.JustDown(this.flapKey)) {
+        if (this.isAwaitingInputRelease) {
+            const isPointerDown = this.input.activePointer?.isDown ?? false;
+            const isSpaceDown = this.flapKey?.isDown ?? false;
+
+            if (!isPointerDown && !isSpaceDown) {
+                this.isAwaitingInputRelease = false;
+            }
+        }
+
+        if (!this.isAwaitingInputRelease && this.flapKey && Input.Keyboard.JustDown(this.flapKey)) {
             this.handleActionInput();
         }
 
+        if (!this.hasStarted) {
+            this.updateBirdRotation(deltaSeconds, -6);
+            return;
+        }
+
         if (this.isGameOver) {
+            if (this.gameOverTransitionMs > 0) {
+                this.gameOverTransitionMs = Math.max(0, this.gameOverTransitionMs - delta);
+                this.birdVelocityY += this.gravity * 1.05 * deltaSeconds;
+                this.bird.y = Math.min(bottomLimit, this.bird.y + this.birdVelocityY * deltaSeconds);
+                this.updateBirdRotation(deltaSeconds, 32);
+                this.updatePipePairs(deltaSeconds * 0.2);
+            }
+
             return;
         }
 
@@ -193,6 +243,7 @@ export class GameScene extends Scene {
             return;
         }
 
+        this.updateBirdRotation(deltaSeconds);
         this.updatePipePairs(deltaSeconds);
         if (this.hasPipeCollision()) {
             this.endRun();
@@ -203,12 +254,34 @@ export class GameScene extends Scene {
     }
 
     private handleActionInput() {
+        if (this.isAwaitingInputRelease) {
+            return;
+        }
+
         if (this.isGameOver) {
             this.scene.restart();
             return;
         }
 
+        if (!this.hasStarted) {
+            this.startRun();
+        }
+
         this.flap();
+    }
+
+    private startRun() {
+        this.hasStarted = true;
+        this.tweens.killTweensOf(this.startPrompt);
+        this.tweens.add({
+            targets: this.startPrompt,
+            alpha: 0,
+            duration: 120,
+            ease: 'Quad.easeOut',
+            onComplete: () => {
+                this.startPrompt.setVisible(false);
+            }
+        });
     }
 
     private flap() {
@@ -292,22 +365,46 @@ export class GameScene extends Scene {
     }
 
     private createHud() {
-        this.scoreText = this.add
-            .text(this.scoreTextX, this.scoreTextY, '', {
+        this.add
+            .rectangle(
+                this.scorePanelX,
+                this.scorePanelY,
+                this.scorePanelWidth,
+                this.scorePanelHeight,
+                0x14324a,
+                0.26
+            )
+            .setName('hud-panel')
+            .setOrigin(0, 0)
+            .setStrokeStyle(2, 0xffffff, 0.2)
+            .setDepth(9);
+
+        this.add
+            .text(this.scorePanelX + 16, this.scorePanelY + 12, 'SCORE', {
                 fontFamily: 'Arial, sans-serif',
-                fontSize: '26px',
+                fontSize: '14px',
+                color: '#d5efff'
+            })
+            .setName('score-label')
+            .setOrigin(0, 0)
+            .setDepth(10);
+
+        this.scoreText = this.add
+            .text(this.scorePanelX + 16, this.scorePanelY + 26, '', {
+                fontFamily: 'Arial, sans-serif',
+                fontSize: '42px',
                 color: '#ffffff',
                 stroke: '#21435f',
-                strokeThickness: 5
+                strokeThickness: 6
             })
             .setName('score-text')
             .setOrigin(0, 0)
             .setDepth(10);
 
         this.bestScoreText = this.add
-            .text(this.scoreTextX, this.bestScoreTextY, '', {
+            .text(this.scorePanelX + 16, this.scorePanelY + 66, '', {
                 fontFamily: 'Arial, sans-serif',
-                fontSize: '20px',
+                fontSize: '18px',
                 color: '#f5fbff',
                 stroke: '#21435f',
                 strokeThickness: 4
@@ -320,12 +417,20 @@ export class GameScene extends Scene {
         this.refreshBestScoreText();
     }
 
-    private createGameOverOverlay(centerX: number, centerY: number) {
+    private createGameOverOverlay(centerX: number, centerY: number, width: number, height: number) {
+        this.sceneDimmer = this.add
+            .rectangle(centerX, height / 2, width, height, 0x06141f, 0)
+            .setName('scene-dimmer')
+            .setDepth(18)
+            .setVisible(false);
+
         this.gameOverPanel = this.add
             .rectangle(centerX, centerY, this.overlayWidth, this.overlayHeight, 0x14324a, 0.82)
             .setName('game-over-panel')
             .setStrokeStyle(3, 0xffffff, 0.28)
             .setDepth(20)
+            .setAlpha(0)
+            .setScale(0.96)
             .setVisible(false);
 
         this.gameOverLabel = this.add
@@ -337,6 +442,7 @@ export class GameScene extends Scene {
             .setName('game-over-label')
             .setOrigin(0.5)
             .setDepth(21)
+            .setAlpha(0)
             .setVisible(false);
 
         this.restartLabel = this.add
@@ -348,6 +454,7 @@ export class GameScene extends Scene {
             .setName('restart-label')
             .setOrigin(0.5)
             .setDepth(21)
+            .setAlpha(0)
             .setVisible(false);
     }
 
@@ -385,7 +492,8 @@ export class GameScene extends Scene {
         }
 
         this.isGameOver = true;
-        this.birdVelocityY = 0;
+        this.gameOverTransitionMs = 180;
+        this.birdVelocityY = Math.max(this.birdVelocityY, 140);
 
         if (this.score > this.bestScore) {
             this.bestScore = this.score;
@@ -393,17 +501,44 @@ export class GameScene extends Scene {
             this.refreshBestScoreText();
         }
 
+        this.cameras.main.shake(120, 0.0025);
+        this.sceneDimmer.setVisible(true);
         this.gameOverPanel.setVisible(true);
         this.gameOverLabel.setVisible(true);
         this.restartLabel.setVisible(true);
+
+        this.tweens.add({
+            targets: this.sceneDimmer,
+            alpha: 0.36,
+            duration: 160,
+            ease: 'Quad.easeOut'
+        });
+        this.tweens.add({
+            targets: this.gameOverPanel,
+            alpha: 1,
+            scaleX: 1,
+            scaleY: 1,
+            duration: 180,
+            ease: 'Back.easeOut'
+        });
+        this.tweens.add({
+            targets: [this.gameOverLabel, this.restartLabel],
+            alpha: 1,
+            duration: 180,
+            ease: 'Quad.easeOut'
+        });
     }
 
     private refreshScoreText() {
-        this.scoreText.setText(`Score: ${this.score}`);
+        this.scoreText.setText(String(this.score));
     }
 
     private refreshBestScoreText() {
-        this.bestScoreText.setText(`Best: ${this.bestScore}`);
+        this.bestScoreText.setText(`Best ${this.bestScore}`);
+    }
+
+    private updateBirdRotation(deltaSeconds: number, targetAngle = PhaserMath.Clamp(this.birdVelocityY * 0.08, -18, 32)) {
+        this.bird.angle = PhaserMath.Linear(this.bird.angle, targetAngle, Math.min(1, deltaSeconds * 10));
     }
 
     private loadBestScore() {
@@ -435,6 +570,11 @@ export class GameScene extends Scene {
 
     private handleShutdown() {
         this.input.off('pointerdown', this.handleActionInput, this);
+        this.tweens.killTweensOf(this.startPrompt);
+        this.tweens.killTweensOf(this.sceneDimmer);
+        this.tweens.killTweensOf(this.gameOverPanel);
+        this.tweens.killTweensOf(this.gameOverLabel);
+        this.tweens.killTweensOf(this.restartLabel);
         this.flapKey = null;
     }
 }

@@ -96,6 +96,12 @@ Task 5 completes the first fully playable placeholder loop. The bird now loses o
 
 Best score now persists in `localStorage`, so it survives restart and page refresh while the visuals remain intentionally placeholder-only.
 
-## Likely Task 6
+## Task 6 Completed
 
-Task 6 will likely focus on polish, asset integration, moment-to-moment feel improvements, or deployment preparation.
+Task 6 polishes the feel of the existing placeholder loop without changing the overall architecture. The run now opens in a lightweight idle state with a clear start prompt, the bird tilts with its movement, the HUD is easier to read, and the game-over presentation lands more clearly with simple visual feedback.
+
+This task still intentionally keeps visuals placeholder-only and does not add audio, microphone input, new content systems, or deployment setup.
+
+## Likely Task 7
+
+Task 7 will likely focus on replacing placeholder shapes with the first real art assets, though deployment preparation could also be a reasonable next step once the presentation baseline is in place.
